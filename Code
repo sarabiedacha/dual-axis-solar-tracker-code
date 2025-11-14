@@ -1,0 +1,59 @@
+#include <Servo.h>
+
+Servo horizontal;
+Servo vertical;
+
+int servoh = 180, servov = 45; //setting default angles of servos 
+int servohLimitHigh = 175, servohLimitLow = 5; //horizontal servo angle limits 
+int servovLimitHigh = 60, servovLimitLow = 1; //vertical servo angle limits 
+
+// LDR pins
+int ldrTopLeft = A0, ldrTopRight = A3;
+int ldrBottomLeft = A1, ldrBottomRight = A2; // fixed duplicate A3 pins
+
+int tolerance = 100;
+int delayTime = 10;
+
+void setup() {
+  horizontal.attach(9); //assigning horizontal servo to pin 9 
+  vertical.attach(10); //assigning vertical servo to pin 10 
+  horizontal.write(servoh); //move horizontal servo to starting position 
+  vertical.write(servov); //move vertical servo to starting position 
+  delay(2500); //2.5 s for servos to move to starting position 
+}
+
+// Function to move a servo based on difference:
+//the moveServo function combines the other code's two lines into one, 
+//using the same generic logic and applying it to both the horizontal and vertical servos
+//instead of having two different sections (horizontal and vertical) we now have one 
+
+int moveServo(int current, int diff, int highLimit, int lowLimit) { 
+  if (abs(diff) > tolerance) { //using abs to simplify, returning absolute value instead of + & - 
+    if (diff > 0) current++; //This moves the servo toward the direction of the light +1 degree
+    else current--; //Again, it moves the servo toward the light in oppsite direction -1 degree 
+  }
+  return constrain(current, lowLimit, highLimit); //sends new angle to main program while making sure it is within limits
+  //using constrain statement to remove multiple if statements from original code -> constrain() is a built-in Arduino function that automatically keeps a number inside a given range.  
+}
+
+void loop() {
+//measuring light from all 4 sensors 
+  int lt = analogRead(ldrTopLeft); 
+  int rt = analogRead(ldrTopRight);
+  int ld = analogRead(ldrBottomLeft);
+  int rd = analogRead(ldrBottomRight);
+//finding vertical and horizontal light differences 
+  int vertDiff = ((lt + rt) / 2) - ((ld + rd) / 2);
+  int horizDiff = ((lt + ld) / 2) - ((rt + rd) / 2);
+
+//calling move servo function for the appropriate distances 
+  servov = moveServo(servov, vertDiff, servovLimitHigh, servovLimitLow);
+  servoh = moveServo(servoh, horizDiff, servohLimitHigh, servohLimitLow);
+
+//actually moving the servo 
+  vertical.write(servov);
+  horizontal.write(servoh);
+
+//delay 10 ms to prevent twitching 
+  delay(delayTime);
+}
